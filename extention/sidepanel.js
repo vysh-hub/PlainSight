@@ -25,7 +25,7 @@ async function autoScan(isManual = false) {
 
     if (!links.length) return;
 
-    const priorityOrder = ["privacy", "cookie", "terms", "policy", "legal"];
+    const priorityOrder = ["privacy", "cookie", "terms", "policy", "legal" , "conditions" , "terms and conditions" , "terms&conditions"];
 
     const selected =
       links.find(l =>
