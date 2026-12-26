@@ -2,14 +2,20 @@
 
 Each run uses its own `plainsight_test_<random>` database and drops only that one.
 """
+import os
 import uuid
 
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import app as api
-from backend import db as store
-from backend.config import load_settings
+# Set before the app is imported. Empty means "not set" and stops a developer's own
+# .env from changing what the tests check.
+for name in ("PLAINSIGHT_ENV", "PLAINSIGHT_API_TOKEN", "ALLOWED_EXTENSION_ID", "RENDER"):
+    os.environ[name] = ""
+
+from backend import app as api  # noqa: E402
+from backend import db as store  # noqa: E402
+from backend.config import load_settings  # noqa: E402
 
 
 @pytest.fixture(autouse=True)

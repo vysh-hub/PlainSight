@@ -19,11 +19,11 @@
     "dom": [
       {
         "name": "optimizelyEndUserId",
-        "value": "oeu1767800397035r0.9145772795305479"
+        "value": "aaa0000000000000a0.0000000000000000"
       },
       {
         "name": "optimizelySession",
-        "value": "1767800397072"
+        "value": "0000000000000"
       },
       {
         "name": "ckns_policy",
@@ -39,35 +39,35 @@
       },
       {
         "name": "usnatUUID",
-        "value": "91d3ab56-1161-49e7-bfb9-c14a9003d568"
+        "value": "00a0aa00-0000-00a0-aaa0-a00a0000a000"
       },
       {
         "name": "permutive-id",
-        "value": "d27af7f9-349f-4ef4-ab90-b6268ddfd0a4"
+        "value": "a00aa0a0-000a-0aa0-aa00-a0000aaaa0a0"
       },
       {
         "name": "_cb",
-        "value": "D-UlJwB-57qlB6kvSG"
+        "value": "a-aaaaa-00aaa0aaaa"
       },
       {
         "name": "_chartbeat2",
-        "value": ".1767800402803.1767800402803.1.wwbAqCOI7aIC1R8jmDBTVU3Ya_oa.1"
+        "value": ".0000000000000.0000000000000.0.aaaaaaaa0aaa0a0aaaaaaa0aa_aa.0"
       },
       {
         "name": "_pprv",
-        "value": "eyJjb25zZW50Ijp7IjAiOnsibW9kZSI6Im9wdC1pbiJ9LCIxIjp7Im1vZGUiOiJvcHQtaW4ifSwiMiI6eyJtb2RlIjoib3B0LWluIn0sIjMiOnsibW9kZSI6Im9wdC1pbiJ9LCI0Ijp7Im1vZGUiOiJvcHQtaW4ifSwiNSI6eyJtb2RlIjoib3B0LWluIn0sIjYiOnsibW9kZSI6Im9wdC1pbiJ9LCI3Ijp7Im1vZGUiOiJvcHQtaW4ifX0sInB1cnBvc2VzIjp7IjAiOiJBTSIsIjEiOiJBRCIsIjIiOiJDUCIsIjMiOiJQUiIsIjQiOiJQUiIsIjUiOiJQUiIsIjYiOiJBRCIsIjciOiJETCJ9LCJfdCI6Im16c2xuYWlifG1rNDZwdDZiIn0%3D"
+        "value": "aaaaa00aaa00aaa0aaaaaaaaaa0aaaa0aa0aaa0aaaa0aaaaaaa0aa0aaaaaaaaaaaaaaa0aaaaaaaa0aaaaa0aaaaaaa0a0aaaaaa0aaaaaaaaaaa0aaaa0aa0aaa0aaaa0aaa0aaa0aa0aaaaaaaaaaaaaaa0aaaaaaaa0aaaaa0aaaaaaa0a0aaaaaa0aaaaaaaaaaa0aaaa0aa0aaa0aaaa0aaa0aaa0aa0aaaaaaaaaaaaaaa0aaa0aaaa0aaaaa0aaaaa0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0aaaaaaa0aa00a0aaaaaaaa0aaaaaaaaaaa0%0a"
       },
       {
         "name": "_pcid",
-        "value": "%7B%22browserId%22%3A%22mk46psmy126fysz7%22%2C%22_t%22%3A%22mzslnaic%7Cmk46pt6c%22%7D"
+        "value": "%0a%00aaaaaaaaa%00%0a%00aa00aaaa000aaaa0%00%0a%00_a%00%0a%00aaaaaaaa%0aaa00aa0a%00%0a"
       },
       {
         "name": "_pctx",
-        "value": "%7Bu%7DN4IgrgzgpgThIC4B2YA2qA05owMoBcBDfSREQpAeyRCwgEt8oBJAEzIGYA2ABi644AmQQFYALDwDsYgIwiR3AJy0QAfXxkAtgC8IqJIXoBzAD6aA1mK4AHfFyMgAvkA"
+        "value": "%0aa%0aa0aaaaaaaaaaaa0a0aa0aa00aaaaaaaaaaaaaaaaaaaaaaa0aaaaaaaaaa0aaa000aaaaaaaaaaaaaaaaaa0aaa0aaaaaaaaaa0aaaaaaaaaa0aa0aa0aaaaaaaaaaa"
       },
       {
         "name": "__tbc",
-        "value": "%7Bkpex%7Dzh9oki7qsWbgSxfKwQclgEzukI0rU6JsTDKd2bmEoGcDZTCrEaa8DnixAlsSJgqs"
+        "value": "%0aaaaa%0aaa0aaa0aaaaaaaaaaaaaaaaaaa0aa0aaaaaa0aaaaaaaaaaaaaa0aaaaaaaaaaaa"
       },
       {
         "name": "__pat",
@@ -75,19 +75,19 @@
       },
       {
         "name": "__pvi",
-        "value": "eyJpZCI6InYtbWs0NnBzbmJjaWZlZmUzbiIsImRvbWFpbiI6Ii5iYmMuY29tIiwidGltZSI6MTc2NzgwMDQwMzU1N30%3D"
+        "value": "aaaaaaa0aaaaaaa0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0aa0aaaaaa00aaaaaaaaaaaa0aaa0aaaaaaaaaaa0a00%0a"
       },
       {
         "name": "xbc",
-        "value": "%7Bkpex%7DMkOVBS_4ZZULA7cHLdoss2tq9hujF97uwFwL1dGEI6E"
+        "value": "%0aaaaa%0aaaaaaa_0aaaaa0aaaaaaa0aa0aaaa00aaaaa0aaaa0a"
       },
       {
         "name": "_pcus",
-        "value": "eyJ1c2VyU2VnbWVudHMiOnsiQ09NUE9TRVIxWCI6eyJzZWdtZW50cyI6WyJMVHJldHVybjplN2Y1N2MxNTRhZWZmYWYxYjM0YWY2ZDZiYjcxMjg0ZjQ0NDUxMzllOm5vX3Njb3JlIiwiTFRyZWc6NmEwNDExZjNmZWRjYWZmZGU2ODY5ODk0N2Y5Zjg1ZDFlYjg5ZGM2NTpub19zY29yZSIsIkxUczpjMGI4YTFiYzlhMWYwNDY3MWFkYmViMjFmZDQyZTQ4YjNjMTBkM2JkOm5vX3Njb3JlIiwiQ1Njb3JlOjg3ODMwYTc1NzQ2YWQzM2Q5NjA2NjkzODliMzY0NjJiMDI5OTAyNmI6bm9fc2NvcmUiLCJSZXZlbnVlT3B0OmRlMmUwZDI4MTdhMTdlODc1MTUwZDhmYjkwYTMyNTViNGJiNTZiN2Y6MzUiXX19LCJfdCI6Im16c2xuYWxyfG1rNDZwdDlyIn0%3D"
+        "value": "aaa0a0aaa0aaaaaaaaaaaaaaa00aaa0aaaaaaaa0aaaaaaaaaa00aaa0aaaaaaaaaaaaaaaaa0a0a0aaaaaaaaaaaaaaaaa0aaa0aaaaaaaaaaa0aaa0aaaaaaaaaa0aa0aaa0aaaaaaaaaaaaa0aaaaaaaaaaaaaaaaaaaaaaa0aaa0aaa0a0a0aaa0aaaaaaa0aaa0aaaaa00aa00aaaaaaaaaaaaaaaa0aaaaaaaaaaaaaaa0aaaaaaaaaaaaaaaaaaa0aaaaaaaaa0aaaa0aa0aaa0aaaaaaa0aaa0aaaaa0aaaaaaa0aaa0aaaaa0a0aaa0aaaaaaaaaaa0aaaaaaa0aaaaaaa0aa0aa0aaaaaaaaaaaaaaaaaaa0a0aaaaaaaaaaa0aaaaaaaaaaa0aaaaaaaaaaaaaaaaaaaaaaaaaaaaa0a0aaaaaa00aaaaaaa0aa00a0aaaaaaaa0aaaaaaaaaaa0%0a"
       },
       {
         "name": "cX_P",
-        "value": "mk46psmy126fysz7"
+        "value": "aa00aaaa000aaaa0"
       },
       {
         "name": "DM_SitId1778",
@@ -99,11 +99,11 @@
       },
       {
         "name": "cX_G",
-        "value": "cx%3A1z0ow0d4nkz9b2f7aogguof817%3Alno3qk9v6j8m"
+        "value": "aa%0a0a0aa0a0aaa0a0a0aaaaaaa000%0aaaa0aa0a0a0a"
       },
       {
         "name": "ecos.dt",
-        "value": "1767805100428"
+        "value": "0000000000000"
       }
     ],
     "browser": [

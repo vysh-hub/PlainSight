@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field, StrictBool, field_validator
 from pymongo.errors import PyMongoError
 
 from backend import db as store
+from backend.auth import require_token
+from backend.config import load_settings
 from backend.history import router as history_router
 from backend.schemas import Hostname
 
@@ -30,13 +32,28 @@ from pipeline.types import PolicyInput  # type: ignore
 
 logger = logging.getLogger("uvicorn.error")
 
-app = FastAPI()
+# Stops the server from starting if a production setting is missing or invalid.
+settings = load_settings()
 
-# Only Chrome extensions may read responses from a browser. With "*", any website
-# the user visits could read or delete their saved history.
+# The interactive docs would be public, so offer them only when login is off.
+app = FastAPI(openapi_url=None if settings.api_token else "/openapi.json")
+
+# Which browser origins may read responses. With "*", any website the user visits
+# could try. Development accepts any extension, because an unpacked extension's ID
+# depends on its folder; production accepts only the configured one.
+if settings.allowed_extension_id:
+    allowed_origins = {"allow_origins": [f"chrome-extension://{settings.allowed_extension_id}"]}
+elif settings.production:
+    allowed_origins = {}
+else:
+    allowed_origins = {"allow_origin_regex": r"chrome-extension://[a-p]{32}"}
+
+# The last one added runs first: CORS must answer preflight requests, which never
+# carry a token, before the token check sees them.
+app.middleware("http")(require_token)
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"chrome-extension://[a-p]{32}",
+    **allowed_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )

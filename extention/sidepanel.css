@@ -53,6 +53,27 @@ button:disabled {
   cursor: pointer;
 }
 
+.settings {
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.settings label {
+  display: block;
+  margin-top: 8px;
+}
+
+.settings input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px;
+  margin-top: 4px;
+}
+
+.settings button {
+  margin: 8px 0 0;
+}
+
 .save-status {
   margin: 6px 0 0;
   font-size: 12px;

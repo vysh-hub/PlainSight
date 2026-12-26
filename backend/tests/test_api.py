@@ -150,7 +150,7 @@ def test_ordinary_text_is_not_redacted(text):
 @pytest.mark.parametrize("text, leaked", [
     ("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln-bmF0", "eyJ"),
     ("Authorization: Bearer abcd-efgh-ijkl", "abcd"),
-    ("id 91d3ab56-1161-49e7-bfb9-c14a9003d568", "91d3ab56"),
+    ("id 00000000-1111-4222-8333-444444444444", "00000000"),
     ("https://x.com/reset/abc123def456ghi789jkl0", "abc123"),
     ("card 4111 1111 1111 1111", "4111"),
     ("https://[broken?token=LEAK", "LEAK"),

@@ -42,6 +42,66 @@ function showSaveResult(policyOut, cookieOut) {
   if (saved.length) saveBox.checked = false;
 }
 
+// ================= CONNECTION SETTINGS =================
+const DEFAULT_SETTINGS = {
+  apiUrl: "http://127.0.0.1:8000",
+  dashboardUrl: "http://localhost:8501",
+  apiToken: ""
+};
+
+// Only this extension's own pages may read the token, never scripts on websites.
+chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
+
+function getSettings() {
+  return chrome.storage.local.get(DEFAULT_SETTINGS);
+}
+
+function cleanServerUrl(value) {
+  const url = new URL(value);
+  const isLocal = ["localhost", "127.0.0.1"].includes(url.hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && isLocal)) {
+    throw new Error("Addresses must use https, except on this computer.");
+  }
+  return (url.origin + url.pathname).replace(/\/+$/, "");
+}
+
+const settingsField = id => document.getElementById(id);
+
+async function showSettings(message = "", state = "") {
+  const { apiUrl, dashboardUrl, apiToken } = await getSettings();
+  settingsField("apiUrl").value = apiUrl;
+  settingsField("dashboardUrl").value = dashboardUrl;
+  // The saved token is never put back on screen.
+  settingsField("apiToken").value = "";
+  settingsField("apiToken").placeholder = apiToken ? "Saved. Leave blank to keep it." : "Not set";
+  settingsField("settingsStatus").textContent = message;
+  settingsField("settingsStatus").className = `save-status ${state}`;
+}
+
+settingsField("settingsForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  try {
+    const changes = {
+      apiUrl: cleanServerUrl(settingsField("apiUrl").value),
+      dashboardUrl: cleanServerUrl(settingsField("dashboardUrl").value)
+    };
+    const token = settingsField("apiToken").value.trim();
+    if (token) changes.apiToken = token;
+    await chrome.storage.local.set(changes);
+    await showSettings("Settings saved.", "saved");
+  } catch (err) {
+    settingsField("settingsStatus").textContent = err.message;
+    settingsField("settingsStatus").className = "save-status failed";
+  }
+});
+
+settingsField("forgetToken").addEventListener("click", async () => {
+  await chrome.storage.local.remove("apiToken");
+  await showSettings("Token removed.");
+});
+
+showSettings();
+
 // ================= AUTO SCAN ENTRY ================= 
 document.addEventListener("DOMContentLoaded", () => {
   autoScan();
@@ -252,16 +312,21 @@ async function getCMPInfo(tabId) {
   return result;
 }
 
-const API_BASE = "http://127.0.0.1:8000";
+// Allows for a sleeping Render service, which takes about a minute to wake up.
+const REQUEST_TIMEOUT_MS = 90000;
 
 async function postToBackend(path, payload) {
+  const { apiUrl, apiToken } = await getSettings();
+  const headers = { "Content-Type": "application/json" };
+  if (apiToken) headers.Authorization = `Bearer ${apiToken}`;
+
   let res;
   try {
-    res = await fetch(API_BASE + path, {
+    res = await fetch(apiUrl + path, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(60000)
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     });
   } catch (err) {
     throw new Error(
@@ -269,6 +334,10 @@ async function postToBackend(path, payload) {
         ? "The PlainSight backend took too long to respond."
         : "Cannot reach the PlainSight backend. Is it running?"
     );
+  }
+
+  if (res.status === 401) {
+    throw new Error("The API token is missing or wrong. Check Connection settings.");
   }
 
   if (!res.ok) {
@@ -488,8 +557,7 @@ async function buildAndRenderJSON(url, text, domCookies, browserCookies, cmpInfo
 }
 document
   .getElementById("openDashboard")
-  .addEventListener("click", () => {
-    chrome.tabs.create({
-      url: "http://localhost:8501"
-    });
+  .addEventListener("click", async () => {
+    const { dashboardUrl } = await getSettings();
+    chrome.tabs.create({ url: dashboardUrl });
   });

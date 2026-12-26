@@ -2,6 +2,7 @@ import os
 import re
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pandas as pd
 import requests
@@ -10,17 +11,34 @@ from dotenv import load_dotenv
 
 # ---------------- CONFIG ----------------
 load_dotenv(Path(__file__).resolve().parent / ".env")
-API_URL = (os.getenv("PLAINSIGHT_API_URL") or "http://127.0.0.1:8000").rstrip("/")
 PAGE_SIZE = 50
+# A sleeping Render service takes about a minute to answer its first request.
+CONNECT_TIMEOUT, READ_TIMEOUT = 10, 90
 
 st.set_page_config(
     page_title="PlainSight Dashboard",
     layout="wide",
 )
 
+def setting(name, default=""):
+    """Read from Streamlit Secrets, or else from the environment or .env."""
+    try:
+        value = st.secrets[name]
+    except (KeyError, FileNotFoundError):  # not set, or no secrets file at all
+        value = os.getenv(name)
+    return str(value or default).strip()
+
+API_URL = setting("PLAINSIGHT_API_URL", "http://127.0.0.1:8000").rstrip("/")
+
 # ---------------- HELPERS ----------------
 def api_get(path, **params):
-    response = requests.get(API_URL + path, params=params, timeout=10)
+    token = setting("PLAINSIGHT_API_TOKEN")
+    response = requests.get(
+        API_URL + path,
+        params=params,
+        headers={"Authorization": f"Bearer {token}".encode()} if token else {},
+        timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+    )
     response.raise_for_status()
     return response.json()
 
@@ -64,14 +82,26 @@ if risk != "All":
     filters["risk_level"] = risk
 
 # ---------------- DATA ----------------
+if urlsplit(API_URL).scheme != "https" and urlsplit(API_URL).hostname not in {"localhost", "127.0.0.1"}:
+    st.error("PLAINSIGHT_API_URL must start with https://, so the token and your history stay private.")
+    st.stop()
+
 try:
-    stats = api_get("/stats")
-    history = api_get("/analyses", limit=PAGE_SIZE, offset=(page - 1) * PAGE_SIZE, **filters)
+    with st.spinner("Loading your history. A sleeping backend can take about a minute to wake up."):
+        stats = api_get("/stats")
+        history = api_get("/analyses", limit=PAGE_SIZE, offset=(page - 1) * PAGE_SIZE, **filters)
 except requests.HTTPError as err:
-    if err.response.status_code == 503:
+    if err.response.status_code == 401:
+        st.error("The backend rejected this dashboard's token. Check PLAINSIGHT_API_TOKEN in its settings.")
+    elif err.response.status_code == 503 and "Database unavailable" in err.response.text:
         st.error("Your history is unavailable because the database is down. Analysis in the extension still works.")
+    elif err.response.status_code in {502, 503, 504}:
+        st.warning("The backend is starting up. Wait a moment, then press Refresh.")
     else:
         st.error(f"The PlainSight backend returned an error ({err.response.status_code}).")
+    st.stop()
+except requests.Timeout:
+    st.warning("The backend took too long to answer. It may still be waking up: press Refresh.")
     st.stop()
 except requests.RequestException:
     st.error(f"Cannot reach the PlainSight backend at {API_URL}. Start it, then press Refresh.")

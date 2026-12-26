@@ -25,6 +25,18 @@
     <button id="openDashboard" class="secondary-btn">
     Open Privacy Dashboard
     </button>
+
+    <details class="settings">
+        <summary>Connection settings</summary>
+        <form id="settingsForm">
+            <label>Backend URL <input type="url" id="apiUrl" required /></label>
+            <label>Dashboard URL <input type="url" id="dashboardUrl" required /></label>
+            <label>API token <input type="password" id="apiToken" autocomplete="off" /></label>
+            <button type="submit">Save Settings</button>
+            <button type="button" id="forgetToken">Forget Token</button>
+            <p id="settingsStatus" class="save-status" role="status"></p>
+        </form>
+    </details>
     
 
     <div id="output" class="output"></div>
