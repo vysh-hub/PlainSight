@@ -1,0 +1,21 @@
+# Dependencies (Python 3.10+). Install: pip install -r requirements.txt
+
+# API
+fastapi==0.168.5
+uvicorn==0.58.0
+pydantic==2.14.4
+
+# Database and configuration
+pymongo==4.20.3
+python-dotenv==1.2.5
+
+# Used by the policy pipeline's OpenRouter client and the dashboard
+requests==2.34.2
+
+# Dashboard
+streamlit==1.69.0
+pandas==3.1.2
+
+# Tests
+pytest==9.2.0
+httpx2==2.18.2  # required by FastAPI's TestClient

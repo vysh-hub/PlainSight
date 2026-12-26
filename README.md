@@ -3,6 +3,8 @@
 Privacy Intelligence Extension
 Real-time analysis of cookie consent mechanisms and privacy policies
 
+▶️ To run the project, see [Running and deploying PlainSight](docs/RUNNING_AND_DEPLOYMENT.md).
+
 📌 Overview
 
 Modern websites ask users to accept cookies and privacy policies that are complex, vague, and often designed to nudge acceptance rather than enable understanding. As a result, consent is frequently given without real awareness of tracking behavior or data usage.

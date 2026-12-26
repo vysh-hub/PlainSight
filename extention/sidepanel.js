@@ -5,6 +5,42 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
 // ================= DOM ELEMENTS =================
 const btn = document.getElementById("readText");
 const output = document.getElementById("output");
+const saveBox = document.getElementById("saveToHistory");
+const saveStatus = document.getElementById("saveStatus");
+
+// Page, LLM and error text is untrusted, so escape it before using innerHTML.
+function escapeHtml(value) {
+  const div = document.createElement("div");
+  div.textContent = String(value ?? "");
+  return div.innerHTML;
+}
+
+// ================= SAVE TO HISTORY =================
+function setSaveStatus(text, state = "") {
+  saveStatus.textContent = text;
+  saveStatus.className = `save-status ${state}`;
+}
+
+saveBox.addEventListener("change", () => {
+  setSaveStatus(saveBox.checked ? "The next analysis will be saved." : "");
+});
+
+function showSaveResult(policyOut, cookieOut) {
+  const results = [["Policy", policyOut], ["Cookie", cookieOut]];
+  const saved = results.filter(([, out]) => out.saved).map(([name]) => name);
+  const failed = results.filter(([, out]) => !out.saved).map(([name]) => name);
+
+  if (!failed.length) {
+    setSaveStatus("Saved to history.", "saved");
+  } else if (!saved.length) {
+    setSaveStatus("Could not save to history.", "failed");
+  } else {
+    setSaveStatus(`${saved[0]} analysis saved. ${failed[0]} analysis could not be saved.`, "failed");
+  }
+
+  // One tick saves one scan: saving again takes a deliberate second tick.
+  if (saved.length) saveBox.checked = false;
+}
 
 // ================= AUTO SCAN ENTRY ================= 
 document.addEventListener("DOMContentLoaded", () => {
@@ -17,13 +53,28 @@ btn.addEventListener("click", () => {
 });
 
 // ================= AUTO SCAN =================
+let scanning = false;
+
 async function autoScan(isManual = false) {
+  if (scanning) return; // one scan at a time, so repeated clicks cannot save twice
+  scanning = true;
+  btn.disabled = true;
+
+  // Decided when the scan starts: ticking the box later applies to the next scan.
+  const save = saveBox.checked;
+  setSaveStatus("");
+
   try {
     output.innerHTML = `<li>${isManual ? "Re-scanning" : "Auto-scanning"} for policy links...</li>`;
 
     const links = await scanForPolicyLinks();
 
-    if (!links.length) return;
+    if (!links) return; // restricted page, message already shown
+
+    if (!links.length) {
+      output.innerHTML = "<li>No privacy, cookie or terms link found on this page.</li>";
+      return;
+    }
 
     const priorityOrder = ["privacy", "cookie", "terms", "policy", "legal" , "conditions" , "terms and conditions" , "terms&conditions"];
 
@@ -32,12 +83,20 @@ async function autoScan(isManual = false) {
         priorityOrder.some(p => l.text.toLowerCase().includes(p))
       ) || links[0];
 
-    output.innerHTML = `<li>Using policy: <b>${selected.text}</b></li>`;
+    output.innerHTML = `<li>Using policy: <b>${escapeHtml(selected.text)}</b></li>`;
 
-    handlePolicyLink(selected.href);
+    await handlePolicyLink(selected.href, save);
 
   } catch (err) {
-    output.innerHTML = `<li>Scan failed: ${err.message}</li>`;
+    output.innerHTML = `<li>Scan failed: ${escapeHtml(err.message)}</li>`;
+  } finally {
+    scanning = false;
+    btn.disabled = false;
+    if (save && !saveStatus.textContent) {
+      setSaveStatus("Nothing was saved.", "failed");
+    } else if (!save && saveBox.checked) {
+      setSaveStatus("The next analysis will be saved.");
+    }
   }
 }
 
@@ -49,7 +108,7 @@ async function scanForPolicyLinks() {
 
   if (!tab?.url || !tab.url.startsWith("http")) {
     output.innerHTML = "<li>Cannot scan this page (restricted URL)</li>";
-    return [];
+    return null;
   }
 
   const [{ result }] = await chrome.scripting.executeScript({
@@ -71,7 +130,7 @@ async function scanForPolicyLinks() {
 }
 
 // ================= CORE ROUTER =================
-async function handlePolicyLink(url) {
+async function handlePolicyLink(url, save) {
   output.innerHTML = "<li>Collecting cookies, CMP & policy...</li>";
 
   const [tab] = await chrome.tabs.query({
@@ -84,9 +143,9 @@ async function handlePolicyLink(url) {
   const cmpInfo = await getCMPInfo(tab.id);
 
   if (url.toLowerCase().endsWith(".pdf")) {
-    fetchPDF(url, domCookies, browserCookies, cmpInfo);
+    await fetchPDF(url, domCookies, browserCookies, cmpInfo, save);
   } else {
-    fetchHTML(url, domCookies, browserCookies, cmpInfo);
+    await fetchHTML(url, domCookies, browserCookies, cmpInfo, save);
   }
 }
 
@@ -119,52 +178,47 @@ function getBrowserCookies(url) {
 }
 
 // ================= HTML POLICY =================
-function fetchHTML(url, domCookies, browserCookies, cmpInfo) {
-  chrome.runtime.sendMessage(
-    { type: "FETCH_POLICY", url },
-    response => {
-      if (!response || response.error) {
-        output.innerHTML = "<li>Error loading policy</li>";
-        return;
-      }
+async function fetchHTML(url, domCookies, browserCookies, cmpInfo, save) {
+  const response = await chrome.runtime.sendMessage({ type: "FETCH_POLICY", url });
 
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(response.html, "text/html");
-      const text = doc.body.innerText;
+  if (!response || response.error) {
+    output.innerHTML = "<li>Error loading policy</li>";
+    return;
+  }
 
-      buildAndRenderJSON(url, text, domCookies, browserCookies, cmpInfo);
-    }
-  );
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(response.html, "text/html");
+  const text = doc.body.innerText;
+
+  await buildAndRenderJSON(url, text, domCookies, browserCookies, cmpInfo, save);
 }
 
 // ================= PDF POLICY =================
-function fetchPDF(url, domCookies, browserCookies, cmpInfo) {
-  chrome.runtime.sendMessage(
-    { type: "FETCH_PDF", url },
-    async response => {
-      if (!response || response.error) {
-        output.innerHTML = "<li>Error loading PDF</li>";
-        return;
-      }
+async function fetchPDF(url, domCookies, browserCookies, cmpInfo, save) {
+  const response = await chrome.runtime.sendMessage({ type: "FETCH_PDF", url });
 
-      try {
-        const uint8Array = new Uint8Array(response.bytes);
-        const pdf = await pdfjsLib.getDocument({ data: uint8Array }).promise;
+  if (!response || response.error) {
+    output.innerHTML = "<li>Error loading PDF</li>";
+    return;
+  }
 
-        let text = "";
+  let text = "";
 
-        for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          const content = await page.getTextContent();
-          text += content.items.map(item => item.str).join(" ") + "\n\n";
-        }
+  try {
+    const uint8Array = new Uint8Array(response.bytes);
+    const pdf = await pdfjsLib.getDocument({ data: uint8Array }).promise;
 
-        buildAndRenderJSON(url, text, domCookies, browserCookies, cmpInfo);
-      } catch (err) {
-        output.innerHTML = `<li>PDF parse error: ${err.message}</li>`;
-      }
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      text += content.items.map(item => item.str).join(" ") + "\n\n";
     }
-  );
+  } catch (err) {
+    output.innerHTML = `<li>PDF parse error: ${escapeHtml(err.message)}</li>`;
+    return;
+  }
+
+  await buildAndRenderJSON(url, text, domCookies, browserCookies, cmpInfo, save);
 }
 
 // ================= CMP DETECTION =================
@@ -197,19 +251,39 @@ async function getCMPInfo(tabId) {
 
   return result;
 }
-async function runPolicySummariser(policyJSON) {
-  const res = await fetch("http://localhost:8000/policy/analyze", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(policyJSON)
-  });
 
-  if (!res.ok) {
-    const txt = await res.text();
-    throw new Error(`Backend ${res.status}: ${txt}`);
+const API_BASE = "http://127.0.0.1:8000";
+
+async function postToBackend(path, payload) {
+  let res;
+  try {
+    res = await fetch(API_BASE + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(60000)
+    });
+  } catch (err) {
+    throw new Error(
+      err.name === "TimeoutError"
+        ? "The PlainSight backend took too long to respond."
+        : "Cannot reach the PlainSight backend. Is it running?"
+    );
   }
 
-  return await res.json(); // this is your output.json
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const reason = Array.isArray(body?.detail)
+      ? body.detail.map(d => d.msg).join("; ")
+      : body?.detail || "unexpected error";
+    throw new Error(`Backend ${res.status}: ${reason}`);
+  }
+
+  return await res.json();
+}
+
+function runPolicySummariser(policyJSON) {
+  return postToBackend("/policy/analyze", policyJSON);
 }
 
 function renderPolicyOutput(policyOut) {
@@ -218,7 +292,7 @@ function renderPolicyOutput(policyOut) {
   }
 
   if (policyOut.error) {
-    return `<p style="color:red;">Error: ${policyOut.error}</p>`;
+    return `<p style="color:red;">Error: ${escapeHtml(policyOut.error)}</p>`;
   }
 
   const {
@@ -237,11 +311,11 @@ function renderPolicyOutput(policyOut) {
     <div class="policy-box">
 
       <h4>Summary</h4>
-      <p>${summary_simple || "No summary available."}</p>
+      <p>${escapeHtml(summary_simple || "No summary available.")}</p>
 
       <h4>Key Takeaways</h4>
       <ul>
-        ${key_takeaways.map(k => `<li>${k}</li>`).join("")}
+        ${key_takeaways.map(k => `<li>${escapeHtml(k)}</li>`).join("")}
       </ul>
 
       <h4>Risk Assessment</h4>
@@ -269,7 +343,7 @@ function renderCookiePolicy(cookieOut) {
   if (cookieOut.error) {
     return `
       <div class="policy-box">
-        <p style="color:#dc2626;">Error: ${cookieOut.error}</p>
+        <p style="color:#dc2626;">Error: ${escapeHtml(cookieOut.error)}</p>
       </div>
     `;
   }
@@ -278,7 +352,7 @@ function renderCookiePolicy(cookieOut) {
     <div class="policy-box">
 
       <h4>Summary</h4>
-      <p>${cookieOut.summary || "No cookie summary available."}</p>
+      <p>${escapeHtml(cookieOut.summary || "No cookie summary available.")}</p>
 
       <h4>Risk Assessment</h4>
       <p>
@@ -291,7 +365,7 @@ function renderCookiePolicy(cookieOut) {
           ? `
             <h4>Flags</h4>
             <ul>
-              ${cookieOut.flags.map(f => `<li>${f}</li>`).join("")}
+              ${cookieOut.flags.map(f => `<li>${escapeHtml(f)}</li>`).join("")}
             </ul>
           `
           : `<p style="color:#6b7280;">No major cookie flags detected.</p>`
@@ -299,7 +373,7 @@ function renderCookiePolicy(cookieOut) {
 
       <details>
         <summary>Technical Details</summary>
-        <pre>${JSON.stringify(cookieOut, null, 2).slice(0, 3000)}</pre>
+        <pre>${escapeHtml(JSON.stringify(cookieOut, null, 2).slice(0, 3000))}</pre>
       </details>
 
     </div>
@@ -355,31 +429,22 @@ const normalizedCookies = browserCookies.map(c => {
         .join(",") || "unknown"
   };
 }
-async function runCookieAnalyzer(cookiePayload) {
-  const res = await fetch("http://127.0.0.1:8000/cookies/analyze", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(cookiePayload)
-  });
-
-  if (!res.ok) {
-    const txt = await res.text();
-    throw new Error(`Cookie backend ${res.status}: ${txt}`);
-  }
-
-  return await res.json();
+function runCookieAnalyzer(cookiePayload) {
+  return postToBackend("/cookies/analyze", cookiePayload);
 }
 
 
 
 // ================= BUILD JSON + RENDER =================
-async function buildAndRenderJSON(url, text, domCookies, browserCookies, cmpInfo) {
+async function buildAndRenderJSON(url, text, domCookies, browserCookies, cmpInfo, save) {
+  save = save && saveBox.checked; // unticking during the scan cancels saving
 
   // 🔹 Policy payload
   const policyJSON = {
     url: url,
     raw_text: text,
-    captured_at: new Date().toISOString()
+    captured_at: new Date().toISOString(),
+    save
   };
 
   // 🔹 Cookie analyzer payload (MATCHES BACKEND SCHEMA)
@@ -388,6 +453,8 @@ async function buildAndRenderJSON(url, text, domCookies, browserCookies, cmpInfo
     browserCookies,
     cmpInfo
   );
+
+  cookieAnalyzerPayload.save = save;
 
   output.innerHTML = `<li>Sending data to analyzers...</li>`;
 
@@ -406,6 +473,8 @@ async function buildAndRenderJSON(url, text, domCookies, browserCookies, cmpInfo
   } catch (e) {
     cookieOut = { error: String(e.message || e) };
   }
+
+  if (save) showSaveResult(policyOut, cookieOut);
 
   // --- RENDER ---
   output.innerHTML = `
